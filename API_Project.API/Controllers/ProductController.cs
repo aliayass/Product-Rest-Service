@@ -47,6 +47,12 @@ namespace API_Project.API.Controllers
             if (!string.IsNullOrEmpty(filter.beden))
                 query = query.Where(p => p.Beden == filter.beden);
 
+            if (filter.price.HasValue)
+                query = query.Where(p => p.Price == filter.price.Value);
+
+            if (filter.stokSayisi.HasValue)
+                query = query.Where(p => p.StokSayisi == filter.stokSayisi.Value);
+
             var products = query.ToList();
 
             if (products == null || products.Count == 0)
@@ -65,7 +71,7 @@ namespace API_Project.API.Controllers
 
                 _context.Products.Add(product);
                 _context.SaveChanges();
-                return Ok("Yeni product ekleme işlemi başarılı!");
+                return Created($"/api/products/filter?id={product.Id}", product);
             }
             catch (Exception ex)
             {
@@ -115,9 +121,19 @@ namespace API_Project.API.Controllers
                 return NotFound(new
                 {
                     StatusCode = 404,
-                    message = $"Book with id: {id} not found."
+                    message = $"ID {id} olan ürün bulunamadı!"
                 });
-            productPatch.ApplyTo(entity);
+
+            productPatch.ApplyTo(entity, ModelState);
+
+            if (entity.Id != id)
+                ModelState.AddModelError(nameof(Product.Id), "Id değiştirilemez.");
+
+            // Yama uygulandıktan sonra ürün kuralları (Barkod, ItemId...) yeniden kontrol edilir
+            if (!ModelState.IsValid || !TryValidateModel(entity))
+                return ValidationProblem(ModelState);
+
+            _context.SaveChanges();
             return NoContent();
         }
 

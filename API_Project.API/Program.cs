@@ -16,7 +16,8 @@ builder.Services.AddHttpClient<ProductJsonJob>();
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+// NewtonsoftJson: JsonPatchDocument (PATCH) gövdesinin okunabilmesi için gerekli
+builder.Services.AddControllers().AddNewtonsoftJson();
 
 // DbContext�i DI container�a ekliyoruz
 builder.Services.AddDbContext<AppDbContext>(options =>

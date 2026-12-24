@@ -8,6 +8,10 @@ using FluentAssertions;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Microsoft.AspNetCore.JsonPatch;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.Extensions.DependencyInjection;
+using API_Project.API.Dto;
 
 namespace API_Project.Tests
 {
@@ -25,20 +29,16 @@ namespace API_Project.Tests
       
 
         [Fact]
-        public void Post_WithInvalidJsonTypeForInt_ShouldFailTestWithoutException()
+        public void Post_WithInvalidJsonTypeForInt_ShouldThrowJsonException()
         {
             // Arrange - StokSayisi int bekliyor, string veriyoruz
-            var invalidJson = "{\"Barkod\":\"12345\", \"ItemId\":\"ITEM1\", \"Price\":\"ITEM1\", \"StokSayisi\":\"ITEM1\"}";
+            var invalidJson = "{\"Barkod\":\"12345\", \"ItemId\":\"ITEM1\", \"Price\":10, \"StokSayisi\":\"ITEM1\"}";
 
             // Act
-            var product = System.Text.Json.JsonSerializer.Deserialize<Product>(invalidJson);
+            Action act = () => System.Text.Json.JsonSerializer.Deserialize<Product>(invalidJson);
 
-            // Assert - StokSayisi ve Price int değilse test fail olacak
-            bool stokSayisiIsValid = int.TryParse(product.StokSayisi.ToString(), out _);
-            bool priceIsValid = int.TryParse(product.Price.ToString(), out _);
-
-            stokSayisiIsValid.Should().BeTrue("StokSayisi doğru tipte olmalı");
-            priceIsValid.Should().BeTrue("Price doğru tipte olmalı");
+            // Assert
+            act.Should().Throw<System.Text.Json.JsonException>();
         }
 
 
@@ -96,7 +96,7 @@ namespace API_Project.Tests
                 Renk = "Kırmızı"
             };
 
-            var result = controller.CreateProduct(product) as OkObjectResult;
+            var result = controller.CreateProduct(product) as CreatedResult;
 
             result.Should().NotBeNull();
             context.Products.Count().Should().Be(1);
@@ -162,6 +162,66 @@ namespace API_Project.Tests
 
             result.Should().NotBeNull();
             context.Products.Count().Should().Be(0);
+        }
+
+        private static ProductController CreateControllerWithValidation(AppDbContext context)
+        {
+            // TryValidateModel gerçek doğrulayıcıya ihtiyaç duyar
+            var services = new ServiceCollection().AddLogging();
+            services.AddControllers();
+
+            return new ProductController(context)
+            {
+                ObjectValidator = services.BuildServiceProvider().GetRequiredService<IObjectModelValidator>()
+            };
+        }
+
+        private static Product AddSampleProduct(AppDbContext context)
+        {
+            var product = new Product { Barkod = "11111", ItemId = "ITEMX", Price = 15, StokSayisi = 10, Beden = "M", Renk = "Kırmızı" };
+            context.Products.Add(product);
+            context.SaveChanges();
+            return product;
+        }
+
+        [Fact]
+        public void PatchProduct_ShouldPersistChange()
+        {
+            var context = GetInMemoryDbContext();
+            var product = AddSampleProduct(context);
+            var patch = new JsonPatchDocument<Product>().Replace(p => p.Price, 89.99m);
+
+            var result = CreateControllerWithValidation(context).PartiallyUpdateOneProduct(product.Id, patch);
+
+            result.Should().BeOfType<NoContentResult>();
+            context.ChangeTracker.Clear(); // bellekteki nesneyi değil, kaydedilen veriyi oku
+            context.Products.Single().Price.Should().Be(89.99m);
+        }
+
+        [Fact]
+        public void PatchProduct_WithInvalidBarkod_ShouldNotPersist()
+        {
+            var context = GetInMemoryDbContext();
+            var product = AddSampleProduct(context);
+            var patch = new JsonPatchDocument<Product>().Replace(p => p.Barkod, "ABC");
+            var controller = CreateControllerWithValidation(context);
+
+            controller.PartiallyUpdateOneProduct(product.Id, patch);
+
+            controller.ModelState.IsValid.Should().BeFalse();
+            context.ChangeTracker.Clear();
+            context.Products.Single().Barkod.Should().Be("11111");
+        }
+
+        [Fact]
+        public void GetProducts_ShouldFilterByPriceAndStock()
+        {
+            var context = GetInMemoryDbContext();
+            AddSampleProduct(context);
+            var controller = new ProductController(context);
+
+            controller.GetProducts(new ProductQueryFilterDTO { price = 15, stokSayisi = 10 }).Should().BeOfType<OkObjectResult>();
+            controller.GetProducts(new ProductQueryFilterDTO { price = 15, stokSayisi = 99 }).Should().BeOfType<NotFoundObjectResult>();
         }
     }
 }

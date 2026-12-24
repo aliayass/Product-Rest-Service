@@ -6,7 +6,7 @@ Modern .NET 8 ve Entity Framework Core kullanarak geliştirilmiş, PostgreSQL ve
 
 Bu proje, ürün yönetimi için CRUD (Create, Read, Update, Delete) operasyonları sunan bir REST API oluşturur. Postman ile test yapmayı öğrenmek ve REST mimarisinin mantığını incelemek amacıyla geliştirilmiştir.
 
-**Not:** Bu proje, aynı işlevselliği SOAP protokolü ile gerçekleştiren [ProductSoapService](https://github.com/aliayass/ProductSoapService) projesinin REST versiyonudur.
+**Not:** Bu proje, aynı işlevselliği SOAP protokolü ile gerçekleştiren [ProductSoapService](https://github.com/aliayass/Product-Soap-Service) projesinin REST versiyonudur.
 
 ## 🏗️ Mimari Yapı
 
@@ -40,8 +40,8 @@ API_Project.API/
 ### Adım 1: Projeyi Klonlayın
 
 ```bash
-git clone https://github.com/aliayass/ProductRestService.git
-cd ProductRestService
+git clone https://github.com/aliayass/Product-Rest-Service.git
+cd Product-Rest-Service
 ```
 
 ### Adım 2: Veritabanı Bağlantısını Yapılandırın
@@ -259,7 +259,7 @@ public string ItemId { get; set; }
 
 ## 🔄 SOAP vs REST Karşılaştırması
 
-| Özellik          | REST API (Bu Proje)           | SOAP API ([ProductSoapService](https://github.com/aliayass/ProductSoapService)) |
+| Özellik          | REST API (Bu Proje)           | SOAP API ([ProductSoapService](https://github.com/aliayass/Product-Soap-Service)) |
 | ----------------- | ------------------------------ | -------------------------------------------------------------------------------- |
 | **Protokol**     | HTTP                          | SOAP/XML                                                                         |
 | **Veri Formatı** | JSON                          | XML                                                                              |
@@ -325,4 +325,4 @@ Testler `API_Project.Tests` projesinde xUnit ve FluentAssertions ile yazılmış
 ## İletişim
 
 - **GitHub:** [@aliayass](https://github.com/aliayass)
-- **SOAP Versiyonu:** [ProductSoapService](https://github.com/aliayass/ProductSoapService)
+- **SOAP Versiyonu:** [ProductSoapService](https://github.com/aliayass/Product-Soap-Service)
